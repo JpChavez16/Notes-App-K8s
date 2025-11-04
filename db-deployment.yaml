@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: db
+  name: db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - env:
+            - name: POSTGRES_DB
+              value: mydb
+            - name: POSTGRES_PASSWORD
+              value: abcd
+            - name: POSTGRES_USER
+              value: user
+          image: jpchavez16/cloud-app-db:latest
+          name: postgres-db
+          ports:
+            - containerPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /docker-entrypoint-initdb.d/init.sql
+              name: db-init-script
+              readOnly: true
+              subPath: init.sql
+            - mountPath: /var/lib/postgresql/data
+              name: db-data
+              subPath: postgres-data 
+      restartPolicy: Always
+      volumes:
+        - name: db-init-script
+          configMap:
+            items:
+              - key: init.sql
+                path: init.sql
+            name: db-cm0
+        - name: db-data
+          persistentVolumeClaim:
+            claimName: db-pvc
